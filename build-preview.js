@@ -9,7 +9,7 @@ const html = source("index.html")
   .replace("Registration open", "Registration coming soon")
   .replace("Open now", "Coming soon")
   .replace("Admin login", "Staff access");
-write("index.html", html);
+write("preview.html", html);
 write("style.css", source("style.css").replaceAll("url(/", "url(./"));
 for (const name of ["poster.png", "students.png", "thread.js", "config.js"])
   copyFileSync("public/" + name, "docs/" + name);
@@ -60,3 +60,4 @@ write(
     readFileSync("preview.js", "utf8"),
 );
 write(".nojekyll", "");
+

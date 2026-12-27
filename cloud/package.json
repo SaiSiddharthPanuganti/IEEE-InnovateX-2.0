@@ -1,0 +1,1 @@
+{"name":"innovatex-cloud","private":true,"type":"module","scripts":{"build":"node build.js","test":"node test.js"},"dependencies":{"esbuild":"^0.28.2","write-excel-file":"^4.1.23"}}

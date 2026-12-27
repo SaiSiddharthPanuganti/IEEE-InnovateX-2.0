@@ -1,0 +1,1 @@
+CREATE TABLE sessions(token TEXT PRIMARY KEY, username TEXT NOT NULL, expires INTEGER NOT NULL);

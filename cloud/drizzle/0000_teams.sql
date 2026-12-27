@@ -1,0 +1,2 @@
+CREATE TABLE teams(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, domain INTEGER NOT NULL CHECK(domain BETWEEN 0 AND 4), leader TEXT NOT NULL UNIQUE, members TEXT NOT NULL, created TEXT NOT NULL, abstract TEXT, submitted TEXT, reviewer TEXT, score REAL);
+

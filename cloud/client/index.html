@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Innovate-X 2.0 | Vasavi College of Engineering</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+    <script type="module" src="/thread.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <a
+          class="partners"
+          href="#home"
+          aria-label="Home · Vasavi College of Engineering, IEEE, IEEE Computational Intelligence Society, GRSS and IEEE SIGHT"
+        >
+          <span class="crest"></span><span class="logos"></span>
+        </a>
+        <div class="links">
+          <a href="#dates">Dates</a>
+          <a href="#domains">Domains</a><a href="#prizes">Prizes</a
+          ><a href="#rules">Rules</a
+          ><button data-abstract>Submit abstract</button>
+        </div>
+        <button class="btn staff" id="login">
+          <img src="/icons/lock-keyhole.svg" alt="" />Admin login
+        </button>
+        <button id="menu" aria-label="Toggle navigation" aria-expanded="false">
+          <img src="/icons/menu.svg" alt="" />
+        </button>
+      </nav>
+    </header>
+    <main id="home">
+      <div class="sky">
+        <div class="intro">
+          <div class="presenter">
+            <strong>Department of Information Technology</strong>
+            Vasavi College of Engineering, Hyderabad
+            <span>Presents</span>
+          </div>
+          <div
+            class="students left"
+            role="img"
+            aria-label="Two students discussing an idea over a laptop"
+          ></div>
+          <div class="copy">
+            <h1>Innovate-<em>X</em> <b>2.0</b></h1>
+            <h2>Humanitarian Technology</h2>
+            <p>Build technology that helps people at this student hackathon.</p>
+            <div class="actions">
+              <button class="btn primary" data-register>
+                Registration details
+                <img src="/icons/arrow-up-right.svg" alt="" /></button
+              ><a class="btn" href="#domains"
+                >Explore domains <img src="/icons/arrow-down.svg" alt=""
+              /></a>
+            </div>
+          </div>
+          <div
+            class="students right"
+            role="img"
+            aria-label="Two students brainstorming a coding project"
+          ></div>
+          <a class="flag" href="#dates"><i></i>Registration coming soon</a>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="wrap">
+          <div>
+            <span><img src="/icons/trophy.svg" alt="" /></span>
+            <div><strong>₹60,000*</strong>Prize pool</div>
+          </div>
+          <div>
+            <span><img src="/icons/users.svg" alt="" /></span>
+            <div><strong>3–5</strong>Team members</div>
+          </div>
+          <div>
+            <span><img src="/icons/layers.svg" alt="" /></span>
+            <div><strong>5</strong>Domains</div>
+          </div>
+          <div>
+            <span><img src="/icons/ticket.svg" alt="" /></span>
+            <div><strong>Free</strong>Registration</div>
+          </div>
+        </div>
+      </div>
+      <svg class="thread" aria-hidden="true">
+        <path class="guide" />
+        <path class="draw" />
+        <circle r="7" />
+      </svg>
+      <section id="dates" class="wrap">
+        <div class="eyebrow">01 / Schedule</div>
+        <h2>Important dates</h2>
+        <div class="schedule">
+          <div>
+            <img src="/icons/users.svg" alt="" />
+            <div>Team registration<strong>Coming soon</strong></div>
+          </div>
+          <div>
+            <img src="/icons/file-text.svg" alt="" />
+            <div>Abstract deadline<strong>To be announced</strong></div>
+          </div>
+          <div>
+            <img src="/icons/calendar-days.svg" alt="" />
+            <div>Hackathon day<strong>To be announced</strong></div>
+          </div>
+        </div>
+      </section>
+      <section id="domains" class="wrap">
+        <div class="eyebrow">02 / Domains</div>
+        <h2>Choose your domain</h2>
+        <div class="grid" id="cards"></div>
+      </section>
+      <section id="prizes" class="wrap">
+        <div class="eyebrow">03 / Prizes</div>
+        <h2>Prize pool</h2>
+        <div class="grid awards">
+          <article>1st prize<strong>₹25,000</strong></article>
+          <article>2nd prize<strong>₹20,000</strong></article>
+          <article>3rd prize<strong>₹15,000</strong></article>
+          <article>4th prize<strong>IEEE memberships only</strong></article>
+        </div>
+        <p>* Prize values include IEEE memberships.</p>
+      </section>
+      <section id="rules" class="wrap">
+        <div class="eyebrow">04 / Rules</div>
+        <h2>Team requirements</h2>
+        <ul>
+          <li>Form a team of 3–5 students, including the team leader.</li>
+          <li>Include at least one second-year and one third-year student.</li>
+          <li>Choose one domain for your team. Registration is free.</li>
+          <li>
+            Only the registered leader can submit the abstract using their
+            verified email.
+          </li>
+        </ul>
+        <div class="actions">
+          <button class="btn primary" data-register>Registration details ↗</button
+          ><button class="btn" data-abstract>Submit abstract</button>
+        </div>
+      </section>
+    </main>
+    <section id="dashboard" class="wrap" hidden></section>
+    <footer>
+      <div class="wrap">
+        <div>
+          <span class="crest" aria-hidden="true"></span>
+          <strong>Department of Information Technology</strong>
+          <p>Vasavi College of Engineering, Hyderabad</p>
+          IEEE Student Branch Chapter (SBC 31271) &amp; Student Affinity Group
+          (SBA31271S)
+          <p>
+            <a href="https://ieee.org">IEEE ↗</a> ·
+            <a href="https://grss-ieee.org">GRSS ↗</a> ·
+            <a href="https://cis.ieee.org"
+              >Computational Intelligence Society ↗</a
+            >
+            · <a href="https://sight.ieee.org">SIGHT ↗</a>
+          </p>
+          <a href="/poster.png" target="_blank" rel="noopener"
+            >Original event poster &amp; QR codes ↗</a
+          >
+        </div>
+        <div
+          class="logos"
+          role="img"
+          aria-label="IEEE, IEEE Computational Intelligence Society, GRSS and IEEE SIGHT"
+        ></div>
+      </div>
+    </footer>
+    <dialog>
+      <button class="close" aria-label="Close">×</button>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>
+
