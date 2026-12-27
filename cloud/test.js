@@ -26,9 +26,12 @@ await call('setup',setup,sessions[0])
 await call('setup',{code},sessions[0])
 assert((await call('config')).open)
 const data={name:'test',email,domain:0,members:[1,2,3].map(year=>({name:'sample',roll:String(year),year}))}
+// Reproduce the removed dummy team in this isolated in-memory database.
+db.exec("INSERT INTO teams(name,domain,leader,members,created) VALUES('dummy',3,'dummy@example.org','[]',datetime('now')); DELETE FROM teams WHERE id=1")
+assert.equal(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='teams'").get().seq,1)
 await call('code',{email})
 await call('register',{...data,code:'000000'},'',400)
-await call('register',{...data,code})
+assert.equal((await call('register',{...data,code})).id,1)
 await call('register',{...data,code},'',400)
 await call('code',{email:'expired@example.org'})
 db.exec('UPDATE otp SET expires=0')
@@ -42,4 +45,12 @@ if(i===1)assert(!rows[0].leader)
 await call('logout',{},sessions[i])
 await call('teams',undefined,sessions[i],401)
 }
-console.log('All login, domain, setup, OTP, registration and logout tests passed using local SQLite and simulated email.')
+await call('code',{email})
+await call('register',{...data,code},'',409)
+for(const id of [2,3]){
+ const leader='leader'+id+'@example.org'
+ await call('code',{email:leader})
+ assert.equal((await call('register',{...data,name:'Team '+id,email:leader,code})).id,id)
+}
+assert.deepEqual(db.prepare('SELECT id FROM teams ORDER BY id').all().map(row=>row.id),[1,2,3])
+console.log('Passed IX-1 after dummy removal, duplicate rejection, IX-2, IX-3, login, domain, setup, OTP and logout tests.')

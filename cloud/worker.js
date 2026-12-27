@@ -239,13 +239,20 @@ async function handle(req, env) {
         return fail(
           "Incorrect or expired code. Request a new one after five unsuccessful attempts.",
         );
-      const row = await sql(
-        "INSERT INTO teams(name,domain,leader,members,created) VALUES(?,?,?,?,?) ON CONFLICT(leader) DO NOTHING RETURNING id",
+        // Start an empty roster at IX-1 even after a test registration was removed.
+        // Let D1 allocate later IDs. Skip duplicate leaders before allocating an ID.
+        const row = await sql(
+          `INSERT INTO teams(id,name,domain,leader,members,created)
+           SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM teams) THEN 1 ELSE NULL END,
+                  ?,?,?,?,?
+           WHERE NOT EXISTS (SELECT 1 FROM teams WHERE leader = ?)
+           RETURNING id`,
         name,
         domain,
         leader,
         JSON.stringify(team),
         new Date().toISOString(),
+          leader,
       ).first();
       return row
         ? response(row)
