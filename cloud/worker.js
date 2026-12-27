@@ -1,3 +1,5 @@
+import { domains } from "./client/config.js";
+import { confirmation } from "./confirmation.js";
 const clean = (v) => (typeof v === "string" ? v.trim() : "");
 const digest = async (s) =>
   Array.from(
@@ -83,6 +85,27 @@ async function handle(req, env) {
       ),
     );
   }
+  async function reserveEmail() {
+    const quota = await sql(
+      "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count",
+      "daily" + Math.floor(now / 86400000),
+      now + 86400000,
+    ).first();
+    return quota.count <= 300;
+  }
+  async function deliver(email, config, message) {
+    const result = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      signal: AbortSignal.timeout(10000),
+      headers: { "content-type": "application/json", "api-key": config.secret },
+      body: JSON.stringify({
+        sender: { name: "Innovate-X 2.0", email: config.sender },
+        to: [{ email }],
+        ...message,
+      }),
+    });
+    return result.ok;
+  }
   async function send(email, config, setup = false) {
     const id = setup ? "setup" : await digest(email);
     const code = String(
@@ -98,29 +121,18 @@ async function handle(req, env) {
     ).first();
     if (!row)
       return fail("Wait one minute before requesting another code.", 429);
-    const quota = await sql(
-      "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1 RETURNING count",
-      "daily" + Math.floor(now / 86400000),
-      now + 86400000,
-    ).first();
-    if (quota.count > 300)
+    if (!(await reserveEmail()))
       return fail("Daily email limit reached. Please try tomorrow.", 429);
-    const result = await fetch("https://api.brevo.com/v3/smtp/email", {
-      method: "POST",
-      headers: { "content-type": "application/json", "api-key": config.secret },
-      body: JSON.stringify({
-        sender: { name: "Innovate-X 2.0", email: config.sender },
-        to: [{ email }],
-        subject: setup
-          ? "Confirm Innovate-X email setup"
-          : "Innovate-X registration code",
-        textContent:
-          "Your Innovate-X 2.0 code is " +
-          code +
-          ". It expires in 10 minutes. Do not share this code. If you did not request it, ignore this message.",
-      }),
-    });
-    if (!result.ok) {
+    const accepted = await deliver(email, config, {
+      subject: setup
+        ? "Confirm Innovate-X email setup"
+        : "Innovate-X registration code",
+      textContent:
+        "Your Innovate-X 2.0 code is " +
+        code +
+        ". It expires in 10 minutes. Do not share this code. If you did not request it, ignore this message.",
+    }).catch(() => false);
+    if (!accepted) {
       await sql("DELETE FROM otp WHERE id=? AND hash=?", id, hash).run();
       return fail(
         setup
@@ -234,15 +246,16 @@ async function handle(req, env) {
         return fail(
           "Use distinct roll numbers and include second and third years.",
         );
-      if (!(await active())) return fail("Registration is not open yet.", 403);
+      const mail = await active();
+      if (!mail) return fail("Registration is not open yet.", 403);
       if (!(await verify(await digest(leader), data.code)))
         return fail(
           "Incorrect or expired code. Request a new one after five unsuccessful attempts.",
         );
-        // Start an empty roster at IX-1 even after a test registration was removed.
-        // Let D1 allocate later IDs. Skip duplicate leaders before allocating an ID.
-        const row = await sql(
-          `INSERT INTO teams(id,name,domain,leader,members,created)
+      // Start an empty roster at IX-1 even after a test registration was removed.
+      // Let D1 allocate later IDs. Skip duplicate leaders before allocating an ID.
+      const row = await sql(
+        `INSERT INTO teams(id,name,domain,leader,members,created)
            SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM teams) THEN 1 ELSE NULL END,
                   ?,?,?,?,?
            WHERE NOT EXISTS (SELECT 1 FROM teams WHERE leader = ?)
@@ -252,11 +265,32 @@ async function handle(req, env) {
         leader,
         JSON.stringify(team),
         new Date().toISOString(),
-          leader,
+        leader,
       ).first();
-      return row
-        ? response(row)
-        : fail("This leader email is already registered.", 409);
+      if (!row) return fail("This leader email is already registered.", 409);
+      // An email outage must never turn a committed registration into a failed request.
+      let confirmationSent = false;
+      try {
+        if (await reserveEmail()) {
+          const { subject, text, html } = confirmation({
+            id: row.id,
+            name,
+            domain: domains[domain],
+            leader,
+            members: team,
+          });
+          confirmationSent = await deliver(leader, await open(mail.payload), {
+            subject,
+            textContent: text,
+            htmlContent: html,
+          });
+        }
+      } catch {
+        confirmationSent = false;
+      }
+      if (!confirmationSent)
+        console.warn("Confirmation not accepted for IX-" + row.id);
+      return response({ ...row, confirmationSent });
     }
     if (p === "/api/login") {
       const user = clean(data.user);

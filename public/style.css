@@ -622,7 +622,7 @@ nav.wrap {
   width: 48%;
 }
 h1 {
-  font-size: min(6.95vw, 115px);
+  font-size: min(6.65vw, 110px);
   margin: 28px auto 12px;
 }
 .copy p {
@@ -796,7 +796,7 @@ main section.reached h2 {
     grid-row: 2;
   }
   h1 {
-    font-size: min(12.5vw, 74px);
+    font-size: min(12vw, 74px);
     margin: 18px auto 10px;
   }
   .copy p {

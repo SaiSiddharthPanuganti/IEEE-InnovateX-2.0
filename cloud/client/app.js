@@ -129,7 +129,11 @@ async function register(index = -1) {
           esc(data.name) +
           " · IX-" +
           r.id +
-          "</strong></p><p>Save your team ID. Use " +
+          "</strong></p><p>" +
+          (r.confirmationSent
+            ? "Check the leader’s inbox for your registration confirmation and team roster."
+            : "Your registration is saved, but we couldn’t confirm email delivery. Keep this team ID. You don’t need to register again.") +
+          "</p><p>Use " +
           esc(data.email) +
           " when abstract submission opens.</p>",
       );

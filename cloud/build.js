@@ -33,10 +33,11 @@ assets["/excel.js"] = [
 fs.mkdirSync("dist/server", { recursive: true });
 fs.mkdirSync("dist/.openai", { recursive: true });
 fs.copyFileSync(".openai/hosting.json", "dist/.openai/hosting.json");
-fs.writeFileSync(
-  "dist/server/index.js",
-  "const assets=" +
-    JSON.stringify(assets) +
-    ";\n" +
-    fs.readFileSync("worker.js", "utf8"),
-);
+await build({
+  entryPoints: ["worker.js"],
+  bundle: true,
+  platform: "neutral",
+  format: "esm",
+  banner: { js: "const assets=" + JSON.stringify(assets) + ";" },
+  outfile: "dist/server/index.js",
+});

@@ -1,3 +1,4 @@
+import { confirmation } from "./cloud/confirmation.js";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -185,7 +186,17 @@ app.post("/api/register", limit(100), verify, async (req, res) => {
   );
   if (!row)
     return fail(res, "This leader email has already registered a team.");
-  res.json(row);
+  let confirmationSent = false;
+  if (smtp) {
+    try {
+      const message = confirmation({ id: row.id, name, domain: domains[domain], leader: req.leader, members: team });
+      const receipt = await smtp.sendMail({ from: env.MAIL_FROM, to: req.leader, ...message });
+      confirmationSent = receipt.accepted.length > 0;
+    } catch {
+      console.warn("Confirmation unavailable for IX-" + row.id);
+    }
+  }
+  res.json({ ...row, confirmationSent });
 });
 app.post("/api/abstract", limit(100), verify, async (req, res) => {
   const a = req.body.answers;

@@ -8,7 +8,16 @@ for(const f of fs.readdirSync('drizzle').sort())db.exec(fs.readFileSync('drizzle
 const names=['coordinator','faculty1','faculty2','faculty3','faculty4','faculty5']
 const env={MAIL_KEY:randomBytes(32).toString('base64'),STAFF_HASHES:JSON.stringify(Object.fromEntries(names.map(n=>[n,createHash('sha256').update(n+'-mock').digest('hex')]))),DB:{prepare(q){const stmt=db.prepare(q);let args=[];return{bind(...params){args=params;return this},first(){return stmt.get(...args)},all(){return{results:stmt.all(...args)}},run(){return stmt.run(...args)}}},batch(a){return a.map(s=>s.run())}}}
 let code
-global.fetch=async(url,opt)=>{assert.equal(url,'https://api.brevo.com/v3/smtp/email');code=JSON.parse(opt.body).textContent.match(/[0-9]{6}/)[0];return new Response('{}')}
+const confirmations=[]
+global.fetch=async(url,opt)=>{
+ assert.equal(url,'https://api.brevo.com/v3/smtp/email')
+ const message=JSON.parse(opt.body)
+ if(message.htmlContent){
+   confirmations.push(message)
+   if(message.to[0].email==='leader3@example.org')return new Response('{}',{status:503})
+ }else code=message.textContent.match(/[0-9]{6}/)[0]
+ return new Response('{}')
+}
 async function call(path,data,cookie='',expected=200){
 const r=await app.fetch(new Request('https://test.local/api/'+path,{method:data?'POST':'GET',headers:{origin:'https://test.local',cookie,'content-type':'application/json'},body:JSON.stringify(data)}),env)
 const json=await r.json()
@@ -31,7 +40,12 @@ db.exec("INSERT INTO teams(name,domain,leader,members,created) VALUES('dummy',3,
 assert.equal(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='teams'").get().seq,1)
 await call('code',{email})
 await call('register',{...data,code:'000000'},'',400)
-assert.equal((await call('register',{...data,code})).id,1)
+assert.equal(confirmations.length,0)
+assert.deepEqual(await call('register',{...data,code}),{id:1,confirmationSent:true})
+assert.equal(confirmations.length,1)
+assert.deepEqual(confirmations[0].to,[{email}])
+assert.match(confirmations[0].textContent,/Blockchain & Cyber Security/)
+assert.match(confirmations[0].htmlContent,/Blockchain &amp; Cyber Security/)
 await call('register',{...data,code},'',400)
 await call('code',{email:'expired@example.org'})
 db.exec('UPDATE otp SET expires=0')
@@ -47,10 +61,25 @@ await call('teams',undefined,sessions[i],401)
 }
 await call('code',{email})
 await call('register',{...data,code},'',409)
+assert.equal(confirmations.length,1)
 for(const id of [2,3]){
  const leader='leader'+id+'@example.org'
  await call('code',{email:leader})
- assert.equal((await call('register',{...data,name:'Team '+id,email:leader,code})).id,id)
+ const members=[3,2,1,4,2].slice(0,id+2).map((year,i)=>({year,name:'Test '+i,roll:'ix-test-'+i}))
+ const result=await call('register',{...data,name:'Team <'+id+'>',domain:3,members,email:leader,code})
+ assert.deepEqual(result,{id,confirmationSent:id===2})
+ const msg=confirmations.at(-1)
+ assert.deepEqual(msg.to,[{email:leader}])
+ assert(msg.subject.includes('IX-'+id))
+ assert(msg.textContent.includes('Team <'+id+'>'))
+ assert(msg.htmlContent.includes('Team &lt;'+id+'&gt;'))
+ assert(msg.textContent.includes('Health & Agriculture'))
+ assert(!msg.textContent.includes(code))
+ for(const [i,m] of members.entries()){
+  assert(msg.textContent.includes([i?'Member '+(i+1):'Team leader',m.name,'Roll number '+m.roll.toUpperCase(),'Year '+m.year].join(' · ')))
+  assert(msg.htmlContent.includes(m.roll.toUpperCase()))
+ }
 }
+assert.equal(confirmations.length,3)
 assert.deepEqual(db.prepare('SELECT id FROM teams ORDER BY id').all().map(row=>row.id),[1,2,3])
 console.log('Passed IX-1 after dummy removal, duplicate rejection, IX-2, IX-3, login, domain, setup, OTP and logout tests.')
